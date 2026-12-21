@@ -137,6 +137,18 @@ class Flow(Base):
         self.assertEqual(self.run_check(0, f)["status"], "busy")
         self.assertEqual(f.calls, [])
 
+    def test_overall_deadline(self):
+        import time as _time
+
+        def slow(url, timeout):
+            _time.sleep(timeout + 2)  # e.g. a DNS lookup that ignores socket timeouts
+            return json.dumps(manifest("0.2.0")).encode()
+        start = _time.monotonic()
+        r = uc.check_update(self.dir, "0.1.0", force=True, now=0, timeout=0.3, fetch=slow, emit=self.out.append)
+        self.assertLess(_time.monotonic() - start, 1.5)
+        self.assertEqual(r["status"], "unavailable")
+        self.assertIn("longer than", r["error"])
+
     def test_unwritable_dir_does_not_raise(self):
         r = uc.check_update(Path("/dev/null/nope"), "0.1.0", now=0, fetch=fetcher(manifest()), emit=self.out.append)
         self.assertEqual(r["status"], "unavailable")

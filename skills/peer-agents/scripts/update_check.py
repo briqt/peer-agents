@@ -4,8 +4,9 @@ Tips go to stderr only; a failed check never changes the command's result.
 Adapted from briqt/ip-proxy skills/ip-proxy/scripts/update_check.py (same design: bounded fetch
 without redirects, validated manifest, 1 h checks, 5 min back-off, 24 h tip cool-down, 7-day cache
 limit, atomic cache writes, a short non-blocking lock). Changed here: endpoint and names, English
-tips, and a Windows-safe liveness test for a stale lock's owner (os.kill(pid, 0) on Windows sends
-CTRL_C_EVENT instead of probing).
+tips, an overall deadline for the fetch (my-skill-creator update-checks.md asks for a budget on the
+whole check; socket timeouts miss DNS), and a Windows-safe liveness test for a stale lock's owner
+(os.kill(pid, 0) on Windows sends CTRL_C_EVENT instead of probing).
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -91,6 +93,25 @@ def _default_fetch(url: str, timeout: float) -> bytes:
         raise RuntimeError(f"update endpoint returned HTTP {e.code}") from e
     except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
         raise RuntimeError("update check timed out or failed") from e
+
+
+def fetch_within(budget: float, fetch: Callable[[str, float], bytes] | None = None) -> dict:
+    """fetch_manifest under an overall deadline: socket timeouts do not cover DNS resolution or a slow trickle."""
+    box: dict = {}
+
+    def run():
+        try:
+            box["manifest"] = fetch_manifest(budget, fetch)
+        except Exception as e:  # handed to the caller below
+            box["error"] = e
+    worker = threading.Thread(target=run, daemon=True)  # a stuck lookup must not keep the process alive
+    worker.start()
+    worker.join(budget)
+    if worker.is_alive():
+        raise RuntimeError(f"update check took longer than {budget:g}s")
+    if "error" in box:
+        raise box["error"]
+    return box["manifest"]
 
 
 def fetch_manifest(timeout: float = 2.0, fetch: Callable[[str, float], bytes] | None = None) -> dict:
@@ -260,7 +281,7 @@ def check_update(directory: Path, current: str, *, force: bool = False, now: int
         status, err = "cached", None
         if force or "next_check_at" not in state or now >= state["next_check_at"]:
             try:
-                state["manifest"] = fetch_manifest(timeout, fetch)
+                state["manifest"] = fetch_within(timeout, fetch)
                 state["last_success_at"] = now
                 state["next_check_at"] = now + HOUR_MS
                 status = "checked"

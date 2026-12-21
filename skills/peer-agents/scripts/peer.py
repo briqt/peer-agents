@@ -387,7 +387,9 @@ def cmd_agents(a):
 
     if launchers is None:
         print("launchers: none")
-        print(f"[no config at {path}; `{init_hint(path, explicit)}` creates one]", file=sys.stderr)
+        print(f"[no config at {path}: first use. Ask the user how they usually start these agents (wrappers, "
+              f"profiles, aliases), then `{init_hint(path, explicit)}` and edit it; the template holds the official "
+              "commands]", file=sys.stderr)
     else:
         print(f"launchers ({path}):")
         for name, l in launchers.items():

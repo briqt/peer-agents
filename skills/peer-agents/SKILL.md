@@ -1,8 +1,8 @@
 ---
 name: peer-agents
-description: 像用户一样在终端里使用其他编码 agent 的交互式 CLI（如 Codex CLI、Antigravity `agy`、Claude Code、Grok Build）并与之协作：在 tmux 里真实启动，用括号粘贴发送任务，从约定的报告文件或该 agent 自己落盘的会话记录取得结束信号与结果，不写读屏规则。需要把调研、实现或审查交给另一个 agent，或在几个 agent 之间分工时使用；只用自身子代理时不需要。
+description: 在终端里像用户一样使用其他编码 agent 的交互式 CLI：真实启动，派发任务，等它结束并取回结果，与之分工或互审。仅在用户或项目约定要求其他 agent 参与时使用；自己认为有必要时先向用户提议，不自行启动。只用自身子代理，或要以无头、API 方式调用时不适用。
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # peer-agents
@@ -11,6 +11,7 @@ metadata:
 
 ## 原则
 
+- **只开用户要的。** 用户或项目要求了哪些 agent、做什么，就开哪些、做什么。多开一个、换一个，或扩大它的任务，先问用户：每个 agent 都占用用户的额度，以用户的权限运行。
 - **像用户一样用。** 在 tmux 里开一个干净的登录 shell（Windows 上是加载用户 profile 的 PowerShell），键入用户平时用的启动命令，沿用用户的别名、包装命令和登录态，不带入你自己进程的环境变量。不拿二进制协议或无头模式代替。用户随时可以 `tmux attach` 来看或接手；用户在会话里操作时，你停手，等用户交回再继续。
 - **信号只认结构化来源。** 报告文件的末行是交付信号；会话记录（由脚本解析）说明这一轮停没停、是不是被打断、会话 id 是什么。两者对不上时先核实。屏幕只在没有结构化信号时由你亲自看：启动阶段、等待超时、记录里找不到消息。不要把屏幕上的文字写成判断规则。
 - **任务走文件，终端只传一句话。** 任务书写成文件，只发「请读 <绝对路径> 并按其执行」。每次派发用新的报告路径，旧报告不会被误认成这次的结果。
@@ -21,7 +22,9 @@ metadata:
 
 按这个顺序：用户这次明确指定的 > 项目 AGENTS.md 的约定 > 用户配置里的 launcher > 官方裸命令。
 
-`peer agents` 列出用户配置里的 launcher，以及在用户的交互式 shell 里能找到的 agent CLI 和版本。配置在 `~/.config/agent-skills/peer-agents/config.json`，不存在时 `peer config init` 从模板创建，按用户的实际用法改；字段见 skill 目录下的 `config.schema.json`，不放密钥。launcher 只说明怎么启动，按用户的 shell 写（Windows 上是 PowerShell 语法），这次任务要的审批档位在 `open` 时追加。
+`peer agents` 列出用户配置里的 launcher，以及在用户的交互式 shell 里能找到的 agent CLI 和版本。配置在 `~/.config/agent-skills/peer-agents/config.json`，字段见 skill 目录下的 `config.schema.json`，不放密钥。
+
+启动命令要合用户的实际用法，这只有用户知道：包装命令、profile、别名可能带着登录态或账号。没有配置时（`peer agents` 会提示），把找到的 CLI 告诉用户，问一次平时怎么启动，再用 `peer config init` 建配置并按回答修改（模板里是官方命令）。配置就是这次回答的记录，有了就不再问。launcher 只说明怎么启动，按用户的 shell 写（Windows 上是 PowerShell 语法），这次任务要的审批档位在 `open` 时追加。
 
 ## 流程
 
