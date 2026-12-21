@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "peer-agents config",
+  "description": "How this user starts each agent CLI. Lives at ~/.config/agent-skills/peer-agents/config.json; create it with `peer.py config init`.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "disable_update_check": {
+      "description": "Turn off the update check that runs after each command (it reads notice.json from the distribution repository about once an hour; tips go to stderr). Same as --no-update-check or PEER_AGENTS_NO_UPDATE_CHECK=1.",
+      "type": "boolean",
+      "default": false
+    },
+    "launchers": {
+      "description": "Launcher name -> how to start it. The name is what `peer.py open --agent <name>` takes.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "description": "Shell command line typed into a fresh interactive login shell, exactly as the user would type it: official command, command with flags or a profile, wrapper script, shell function or alias. One line, no control characters. Per-task arguments (e.g. an approval mode) are appended with `peer.py open --agent <name> -- <args>`.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^\\u0000-\\u0008\\u000a-\\u001f\\u007f]*\\S[^\\u0000-\\u0008\\u000a-\\u001f\\u007f]*$"
+          },
+          "kind": {
+            "description": "Which agent's own transcripts `peer.py wait` reads for this launcher. When left out, it is inferred from the program name (codex, agy, claude); set it for wrappers. Other agents: leave it out and wait on a report file (file:PATH).",
+            "enum": [
+              "codex",
+              "agy",
+              "claude"
+            ]
+          },
+          "note": {
+            "description": "Free text for the agent choosing a launcher: what it is for, which account or model it uses.",
+            "type": "string"
+          }
+        }
+      },
+      "propertyNames": {
+        "minLength": 1,
+        "pattern": "\\S"
+      }
+    }
+  }
+}

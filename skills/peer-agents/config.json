@@ -1,0 +1,9 @@
+{
+  "disable_update_check": false,
+  "launchers": {
+    "codex": { "kind": "codex", "command": "codex" },
+    "agy": { "kind": "agy", "command": "agy" },
+    "grok": { "command": "grok" },
+    "claude": { "kind": "claude", "command": "claude" }
+  }
+}
