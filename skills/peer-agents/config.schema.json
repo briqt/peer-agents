@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "peer-agents config",
-  "description": "How this user starts each agent CLI. Lives at ~/.config/agent-skills/peer-agents/config.json; create it with `peer.py config init`.",
+  "description": "How this user starts each agent CLI. Single-source user config at ~/.config/agent-skills/peer-agents/config.json (or an explicit --config path replacing it; never auto-discovered from project directories or merged across files); create it with `peer.py config init`.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -35,7 +35,7 @@
             ]
           },
           "note": {
-            "description": "Free text for the agent choosing a launcher: what it is for, which account or model it uses.",
+            "description": "Descriptive note about this launcher on this machine (e.g. account, model, default permissions, cost). Informational only: it is not a dispatch policy and does not authorise starting an agent.",
             "type": "string"
           }
         }

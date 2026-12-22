@@ -14,7 +14,7 @@ npx skills add briqt/peer-agents -g -y
 | [skills/peer-agents/scripts/peer.py](skills/peer-agents/scripts/peer.py) | `agents` / `config init` / `open` / `send` / `wait` / `check-update`，只用 Python 标准库 |
 | [skills/peer-agents/scripts/update_check.py](skills/peer-agents/scripts/update_check.py) | 更新检查：读本仓库的 [notice.json](notice.json) |
 | [skills/peer-agents/config.json](skills/peer-agents/config.json)、[config.schema.json](skills/peer-agents/config.schema.json) | 用户配置的模板与字段说明；实际配置在 `~/.config/agent-skills/peer-agents/config.json` |
-| [skills/peer-agents/references/collaboration.md](skills/peer-agents/references/collaboration.md) | 分工、任务书、审查与并行的做法 |
+| [skills/peer-agents/references/collaboration.md](skills/peer-agents/references/collaboration.md) | 任务书、交接护栏、审查与并行隔离的做法（不规定分工） |
 | [skills/peer-agents/references/codex.md](skills/peer-agents/references/codex.md) | Codex CLI：启动、审批档位、恢复会话、会话记录、已知情况 |
 | [skills/peer-agents/references/antigravity.md](skills/peer-agents/references/antigravity.md) | Antigravity CLI（`agy`）的同类内容 |
 | [skills/peer-agents/references/claude-code.md](skills/peer-agents/references/claude-code.md) | Claude Code 的同类内容 |
@@ -30,7 +30,7 @@ python3 ~/.agents/skills/peer-agents/scripts/peer.py config init    # 生成 ~/.
 python3 ~/.agents/skills/peer-agents/scripts/peer.py agents         # 看配置和本机装了哪些 agent CLI
 ```
 
-在配置里写下你平时怎么启动各个 agent（包装命令、profile、别名都行），不放密钥。没有配置时用官方命令。
+在配置里写下你平时怎么启动各个 agent（包装命令、profile、别名都行），不放密钥。没有配置时主控会先问一次怎么启动，或经你确认后直接传官方命令（`open --agent` 需要配置里存在该 launcher，不会静默回退）。
 
 ## 更新
 
@@ -49,7 +49,8 @@ npx skills add briqt/peer-agents -g -y
 - **为什么是 tmux。** 用户可以 `tmux attach` 观看或接手；会话独立于驱动它的 agent 进程存活；macOS 与 Linux 上都现成可用。pty-bridge 目前没有给人接入的入口。
 - **为什么用括号粘贴。** 实测逐键发送时，agy 把中文引号当成快捷键，打开侧栏并截断了输入。粘贴让程序收到的是文本而不是按键。
 - **为什么开干净的登录 shell。** 用户的别名、包装命令和登录态都在 shell 配置里，直接起程序会绕过它们；从 agent 进程里起的 tmux 又会把该 agent 的会话变量带进每个窗格。
-- **为什么启动命令放在用户配置里。** 同一个 agent 的启动方式因人而异：官方裸命令、带 profile 或临时配置的命令、包装脚本或 shell 函数。这些是用户机器上的事实，不该写进 skill；skill 只带模板和字段说明。主控 agent 用 `peer agents` 看到配置和本机实际装了什么，按「用户当场指定 > 项目约定 > 用户配置 > 官方命令」选。launcher 只管怎么启动，审批档位随任务在 `open --agent X -- <参数>` 时追加。版本信息只从可执行的二进制读；函数、别名和脚本（可能是带副作用的包装，比如解锁钥匙串、读密钥）不执行。
+- **为什么启动命令放在用户配置里。** 同一个 agent 的启动方式因人而异：官方裸命令、带 profile 或临时配置的命令、包装脚本或 shell 函数。这些是用户机器上的事实，不该写进 skill；skill 只带模板和字段说明。主控 agent 用 `peer agents` 看到配置和本机实际装了什么；谁参与、做什么按「用户当场要求 > 用户已采纳的项目约定」决定，本机怎么启动则按「用户当场指定 > 已采纳的项目约定点名的本机 launcher > 用户配置 > 官方命令」选（项目文件只能点名可信用户配置里符合授权的 launcher；给出完整命令、指定 `--config` 或放宽权限须经用户确认）。launcher 只管怎么启动，审批档位随任务在 `open --agent X -- <参数>` 时追加。版本信息只从可执行的二进制读；函数、别名和脚本（可能是带副作用的包装，比如解锁钥匙串、读密钥）不执行。
+- **为什么只管驱动与交接，不规定分工、不读项目目录里的配置。** 谁参与、怎么分工、审几轮属于编排层，因项目和个人习惯而异，应由用户当场指定或写在项目自己的约定（如 `AGENTS.md`）里，不该硬编码进驱动 skill。配置也严守单一来源：默认 `~/.config/agent-skills/peer-agents/config.json`，或用户显式传入 `--config` 替代，不自动查找项目目录，也不按 key 合并多个文件。原因有二：一是 `launchers.*.command` 会原样键入用户登录 shell 执行，允许项目目录覆盖等于把外部仓库或沙箱内 agent 改写的内容送进宿主机 shell；二是编排规则没有程序消费，拆进 JSON 合并既会引入浅/深合并失配和工作树定位问题，也会让 `peer.py` 偏离轻脚本定位。
 - **为什么审批档位要显式写。** 实测各家默认值都不可靠：Grok 的默认档位会读 Claude Code 的 `permissions.defaultMode`，于是在一台把 Claude 设成 bypass 的机器上默认全部自动批准；codex 恢复会话时沿用会话里保存的权限而不是 profile；agy 恢复时回到默认模型。所以原则写成「权限显式给」，具体参数放 references，每条标明实测还是出处。
 - **为什么 Grok 只用报告文件。** unified 版把会话存成内部的内容寻址二进制块（sqlite 里），没有文档；官方 CLI 也没有查询一轮状态的命令。同类项目要么装全局 hook（Orca、herdr），要么走 ACP 无头协议（Multica），都不符合本 skill 的路线。解析内部格式会随版本失效，所以不做。
 - **为什么 Claude Code 以 `turn_duration` 为结束。** 实测真实会话里，一条提问之后常出现两次 `end_turn`（Stop hook 拦下后继续、排队消息并入同一轮），`system/turn_duration` 基本每轮恰好一条；没有它的都是压缩摘要、斜杠命令这类系统条目。同类项目没有从文件判断 Claude 结束的做法可借鉴，这条规则是从记录本身归纳的。
